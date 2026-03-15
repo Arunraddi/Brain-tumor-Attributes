@@ -1,0 +1,43 @@
+# Python caches
+__pycache__/
+*.py[cod]
+*.so
+*.dylib
+
+# Environments
+.env
+.venv
+venv/
+ENV/
+*.egg-info/
+
+# Jupyter & VS Code
+.ipynb_checkpoints/
+.vscode/
+*.code-workspace
+
+# Build / dist
+build/
+dist/
+*.log
+
+# Data artifacts
+/data/brats/ASNR-MICCAI-BraTS2023-GLI-Challenge-TrainingData/
+data/processed/
+labels.jsonl
+pairs.jsonl
+
+# Outputs
+outputs/
+outputs_debug/
+evaluation_results/
+explanations/
+*.pth
+
+# TensorBoard / checkpoints
+tensorboard/
+*.ckpt
+
+# OS files
+.DS_Store
+Thumbs.db
