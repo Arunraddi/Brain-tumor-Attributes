@@ -1,0 +1,48 @@
+@echo off
+echo ========================================
+echo  Healthcare Voice Agent - Quick Start
+echo ========================================
+echo.
+echo This will open 2 PowerShell windows:
+echo   1. Backend Agent (agent.py)
+echo   2. Web Server (pdf_server.py)
+echo.
+echo Keep both windows open while using the app!
+echo.
+pause
+
+echo Starting Healthcare Agent (Backend)...
+start powershell -NoExit -Command "cd '%~dp0' ; Write-Host '=== BACKEND: Healthcare Agent ===' -ForegroundColor Green ; Write-Host 'Keep this window open!' -ForegroundColor Yellow ; python agent.py dev"
+
+timeout /t 3 /nobreak >nul
+
+echo Starting Web Server (Frontend)...
+start powershell -NoExit -Command "cd '%~dp0' ; Write-Host '=== FRONTEND: PDF Web Server ===' -ForegroundColor Cyan ; Write-Host 'Keep this window open!' -ForegroundColor Yellow ; python pdf_server.py"
+
+timeout /t 3 /nobreak >nul
+
+echo.
+echo ========================================
+echo  Both services are starting!
+echo ========================================
+echo.
+echo Your browser will open in 5 seconds...
+echo Go to: http://localhost:8000
+echo.
+timeout /t 5 /nobreak >nul
+
+start http://localhost:8000
+
+echo.
+echo ========================================
+echo     IMPORTANT REMINDERS
+echo ========================================
+echo.
+echo 1. Keep both PowerShell windows OPEN
+echo 2. Ensure PDF server window shows http://localhost:8000
+echo 3. Allow microphone access
+echo 4. Start talking!
+echo.
+echo To stop: Close both PowerShell windows
+echo.
+pause
