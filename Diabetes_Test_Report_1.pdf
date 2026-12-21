@@ -1,0 +1,80 @@
+// LiveKit Configuration for Healthcare Voice Agent
+// IMPORTANT: Replace these with your actual LiveKit server details
+
+const LIVEKIT_CONFIG = {
+    // LiveKit server URL - replace with your server
+    // For LiveKit Cloud: wss://your-project.livekit.cloud
+    // For local development: ws://localhost:7880
+    serverUrl: 'wss://sales-3c79w8j7.livekit.cloud',
+    
+    // Room name - can be dynamic or fixed
+    roomName: 'healthcare-assistant',
+    
+    // Token - generate this using generate_token.py or token_server.py
+    // For development, you can use a test token
+    token: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lIjoiSGVhbHRoY2FyZSBXZWIgQ2xpZW50IiwidmlkZW8iOnsicm9vbUpvaW4iOnRydWUsInJvb20iOiJoZWFsdGhjYXJlLWFzc2lzdGFudCIsImNhblB1Ymxpc2giOnRydWUsImNhblN1YnNjcmliZSI6dHJ1ZSwiY2FuUHVibGlzaERhdGEiOnRydWV9LCJzdWIiOiJ3ZWItY2xpZW50IiwiaXNzIjoiQVBJSERFWVo1azNldURVIiwibmJmIjoxNzcyMjIyMTY1LCJleHAiOjE3NzIyMjU3NjV9.uYCaZUQlxAotnnI7iQPPNlXOLMNLzBMZ2xIafRT9B4k',
+    
+    // Token server URL (optional - for dynamic token generation)
+    tokenServerUrl: 'http://localhost:5000/generate-token',
+    
+    // Audio settings
+    audio: {
+        // Enable echo cancellation for better voice quality
+        echoCancellation: true,
+        // Enable noise suppression
+        noiseSuppression: true,
+        // Enable automatic gain control
+        autoGainControl: true,
+        // Sample rate
+        sampleRate: 48000
+    },
+    
+    // Connection settings
+    connection: {
+        // Auto-reconnect on connection loss
+        autoReconnect: true,
+        // Maximum reconnection attempts
+        maxReconnectAttempts: 5,
+        // Reconnection delay in milliseconds
+        reconnectDelay: 2000
+    },
+    
+    // UI settings
+    ui: {
+        // Show connection status
+        showConnectionStatus: true,
+        // Show audio levels
+        showAudioLevels: true,
+        // Enable voice activity detection
+        enableVAD: true
+    }
+};
+
+// Healthcare-specific configuration
+const HEALTHCARE_CONFIG = {
+    // Quick action prompts
+    quickActions: {
+        appointment: "Can you help me understand my lab results and what they mean?",
+        symptoms: "What do the findings in my clinical report indicate about my health?",
+        emergency: "Are there any concerning values or findings in my reports that need immediate attention?",
+        wellness: "Based on my clinical reports, what lifestyle recommendations would be helpful?"
+    },
+    
+    // Emergency information
+    emergency: {
+        phone: "911",
+        message: "For medical emergencies, please call 911 immediately. This assistant cannot provide emergency medical care."
+    },
+    
+    // Disclaimers
+    disclaimers: {
+        medical: "This assistant provides general health information only and is not a substitute for professional medical advice.",
+        privacy: "Your conversation is private and secure, but please don't share personal health information.",
+        emergency: "For medical emergencies, call 911 immediately."
+    }
+};
+
+// Export configuration for use in other files
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { LIVEKIT_CONFIG, HEALTHCARE_CONFIG };
+}

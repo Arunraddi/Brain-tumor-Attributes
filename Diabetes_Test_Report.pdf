@@ -1,0 +1,560 @@
+// Healthcare Voice Agent - Main Application Logic
+
+class HealthcareVoiceAgent {
+    constructor() {
+        this.room = null;
+        this.isConnected = false;
+        this.isSpeaking = false;
+        this.isListening = false;
+        this.uploadedFiles = [];
+        
+        // Initialize the application
+        this.init();
+    }
+    
+    init() {
+        this.setupEventListeners();
+        this.setupAudioControls();
+        this.setupPDFUpload();
+        this.updateConnectionStatus('Ready to connect', 'disconnected');
+        this.loadExistingFiles();
+    }
+    
+    setupEventListeners() {
+        // Connection buttons
+        document.getElementById('connectBtn').addEventListener('click', () => this.connect());
+        document.getElementById('disconnectBtn').addEventListener('click', () => this.disconnect());
+        
+        // Quick action buttons
+        document.querySelectorAll('.action-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const action = e.currentTarget.dataset.action;
+                this.handleQuickAction(action);
+            });
+        });
+        
+        // Audio controls
+        document.getElementById('micVolume').addEventListener('input', (e) => {
+            this.setMicrophoneVolume(e.target.value);
+        });
+        
+        document.getElementById('speakerVolume').addEventListener('input', (e) => {
+            this.setSpeakerVolume(e.target.value);
+        });
+    }
+    
+    setupAudioControls() {
+        // Set initial volume levels
+        this.setMicrophoneVolume(80);
+        this.setSpeakerVolume(80);
+    }
+    
+    setupPDFUpload() {
+        const uploadArea = document.getElementById('uploadArea');
+        const pdfInput = document.getElementById('pdfInput');
+        
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = Array.from(e.dataTransfer.files).filter(file => file.type === 'application/pdf');
+            this.handlePDFUpload(files);
+        });
+        
+        // Click to upload
+        uploadArea.addEventListener('click', () => {
+            pdfInput.click();
+        });
+        
+        // File input change
+        pdfInput.addEventListener('change', (e) => {
+            const files = Array.from(e.target.files);
+            this.handlePDFUpload(files);
+        });
+    }
+    
+    async handlePDFUpload(files) {
+        if (files.length === 0) return;
+        
+        for (const file of files) {
+            if (file.type !== 'application/pdf') {
+                this.showError('Please upload only PDF files.');
+                continue;
+            }
+            
+            try {
+                await this.uploadPDF(file);
+            } catch (error) {
+                console.error('Upload failed:', error);
+                this.showError(`Failed to upload ${file.name}: ${error.message}`);
+            }
+        }
+    }
+    
+    async uploadPDF(file) {
+        const formData = new FormData();
+        formData.append('pdf', file);
+        
+        try {
+            const response = await fetch('/upload-pdf', {
+                method: 'POST',
+                body: formData
+            });
+            
+            if (!response.ok) {
+                if (response.status === 404) {
+                    throw new Error('Upload API not found. Start the web app with "python pdf_server.py" instead of "python -m http.server 8000".');
+                }
+                throw new Error(`Upload failed: ${response.statusText}`);
+            }
+            
+            const result = await response.json();
+            this.uploadedFiles.push({
+                name: file.name,
+                size: file.size,
+                path: result.path,
+                uploadedAt: new Date()
+            });
+            
+            this.updateFileList();
+            this.showSuccess(`Successfully uploaded ${file.name}`);
+            
+        } catch (error) {
+            throw new Error(`Failed to upload ${file.name}: ${error.message}`);
+        }
+    }
+    
+    async loadExistingFiles() {
+        try {
+            const response = await fetch('/list-pdfs');
+            if (response.ok) {
+                const files = await response.json();
+                this.uploadedFiles = files.map(file => ({
+                    name: file.name,
+                    size: file.size,
+                    path: file.path,
+                    uploadedAt: new Date(file.uploadedAt)
+                }));
+                this.updateFileList();
+            }
+        } catch (error) {
+            console.error('Failed to load existing files:', error);
+        }
+    }
+    
+    updateFileList() {
+        const fileList = document.getElementById('fileList');
+        
+        if (this.uploadedFiles.length === 0) {
+            fileList.innerHTML = '<p class="no-files">No clinical reports uploaded yet</p>';
+            return;
+        }
+        
+        fileList.innerHTML = this.uploadedFiles.map((file, index) => `
+            <div class="file-item">
+                <div class="file-info">
+                    <i class="fas fa-file-pdf"></i>
+                    <div class="file-details">
+                        <div class="file-name">${file.name}</div>
+                        <div class="file-size">${this.formatFileSize(file.size)}</div>
+                    </div>
+                </div>
+                <div class="file-actions">
+                    <button class="btn-delete" onclick="healthcareAgent.deleteFile(${index})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    async deleteFile(index) {
+        const file = this.uploadedFiles[index];
+        if (!file) return;
+        
+        try {
+            const response = await fetch('/delete-pdf', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ path: file.path })
+            });
+            
+            if (response.ok) {
+                this.uploadedFiles.splice(index, 1);
+                this.updateFileList();
+                this.showSuccess(`Deleted ${file.name}`);
+            } else {
+                throw new Error('Delete failed');
+            }
+        } catch (error) {
+            console.error('Delete failed:', error);
+            this.showError(`Failed to delete ${file.name}`);
+        }
+    }
+    
+    formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+    }
+    
+    showSuccess(message) {
+        const successDiv = document.createElement('div');
+        successDiv.className = 'success-notification';
+        successDiv.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            z-index: 1001;
+            max-width: 300px;
+        `;
+        successDiv.textContent = message;
+        
+        document.body.appendChild(successDiv);
+        
+        setTimeout(() => {
+            if (successDiv.parentNode) {
+                successDiv.parentNode.removeChild(successDiv);
+            }
+        }, 3000);
+    }
+    
+    async connect() {
+        try {
+            this.showLoading(true);
+            this.updateConnectionStatus('Connecting...', 'connecting');
+            
+            // Request microphone permission
+            await this.requestMicrophonePermission();
+            
+            // Initialize LiveKit room
+            await this.initializeRoom();
+
+            // Register listeners before connect so we don't miss early tracks
+            this.setupRoomEventListeners();
+            
+            // Connect to the room
+            await this.room.connect(LIVEKIT_CONFIG.serverUrl, LIVEKIT_CONFIG.token);
+            
+            // Enable microphone
+            await this.room.localParticipant.setMicrophoneEnabled(true);
+            
+            this.isConnected = true;
+            this.updateConnectionStatus('Connected to healthcare assistant', 'connected');
+            this.updateButtonStates();
+
+            // Attach any audio tracks that may already be published
+            this.attachExistingRemoteAudioTracks();
+            
+            this.showLoading(false);
+            
+        } catch (error) {
+            console.error('Connection failed:', error);
+            this.updateConnectionStatus('Connection failed', 'disconnected');
+            this.showLoading(false);
+            this.showError('Failed to connect to healthcare assistant. Please try again.');
+        }
+    }
+    
+    async disconnect() {
+        try {
+            if (this.room) {
+                await this.room.disconnect();
+                this.room = null;
+            }
+            
+            this.isConnected = false;
+            this.isSpeaking = false;
+            this.isListening = false;
+            
+            this.updateConnectionStatus('Disconnected', 'disconnected');
+            this.updateButtonStates();
+            this.updateVoiceActivity('disconnected');
+            
+        } catch (error) {
+            console.error('Disconnect failed:', error);
+        }
+    }
+    
+    async requestMicrophonePermission() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                audio: {
+                    echoCancellation: true,
+                    noiseSuppression: true,
+                    autoGainControl: true
+                } 
+            });
+            
+            // Stop the stream as we just needed permission
+            stream.getTracks().forEach(track => track.stop());
+            
+        } catch (error) {
+            throw new Error('Microphone permission denied. Please allow microphone access to use the voice assistant.');
+        }
+    }
+    
+    async initializeRoom() {
+        // Use the globally available LiveKit from the UMD script
+        // The UMD script exposes it as 'LivekitClient' (lowercase 'k')
+        const { Room } = window.LivekitClient || {};
+        
+        if (!Room) {
+            throw new Error('LiveKit library not loaded. Please refresh the page.');
+        }
+        
+        this.room = new Room({
+            adaptiveStream: true,
+            dynacast: true,
+            audioCaptureDefaults: {
+                echoCancellation: true,
+                noiseSuppression: true,
+                autoGainControl: true
+            }
+        });
+    }
+    
+    setupRoomEventListeners() {
+        if (!this.room) return;
+        
+        // Connection events
+        this.room.on('connected', () => {
+            console.log('Connected to room');
+            this.updateConnectionStatus('Connected to healthcare assistant', 'connected');
+        });
+        
+        this.room.on('disconnected', () => {
+            console.log('Disconnected from room');
+            this.updateConnectionStatus('Disconnected', 'disconnected');
+            this.isConnected = false;
+            this.updateButtonStates();
+        });
+        
+        // Audio events
+        this.room.on('trackSubscribed', (track, publication, participant) => {
+            if (track.kind === 'audio') {
+                this.handleRemoteAudio(track);
+            }
+        });
+        
+        this.room.on('trackUnsubscribed', (track, publication, participant) => {
+            if (track.kind === 'audio') {
+                this.handleRemoteAudioEnd();
+            }
+        });
+        
+        // Speaking events
+        this.room.on('participantConnected', (participant) => {
+            console.log('Participant connected:', participant.identity);
+        });
+        
+        this.room.on('participantDisconnected', (participant) => {
+            console.log('Participant disconnected:', participant.identity);
+        });
+    }
+
+    attachExistingRemoteAudioTracks() {
+        if (!this.room) return;
+
+        this.room.remoteParticipants.forEach((participant) => {
+            participant.trackPublications.forEach((publication) => {
+                const track = publication.track;
+                if (track && track.kind === 'audio') {
+                    this.handleRemoteAudio(track);
+                }
+            });
+        });
+    }
+    
+    handleRemoteAudio(track) {
+        const audioElement = track.attach();
+        audioElement.autoplay = true;
+        audioElement.playsInline = true;
+        audioElement.volume = document.getElementById('speakerVolume').value / 100;
+        document.body.appendChild(audioElement);
+
+        const playback = audioElement.play();
+        if (playback && typeof playback.catch === 'function') {
+            playback.catch((error) => {
+                console.warn('Audio autoplay failed:', error);
+                this.showError('Click anywhere on the page once to enable speaker playback.');
+            });
+        }
+        
+        // Update voice activity indicator
+        this.updateVoiceActivity('listening');
+        this.isListening = true;
+    }
+    
+    handleRemoteAudioEnd() {
+        this.updateVoiceActivity('idle');
+        this.isListening = false;
+    }
+    
+    handleQuickAction(action) {
+        if (!this.isConnected) {
+            this.showError('Please connect to the healthcare assistant first.');
+            return;
+        }
+        
+        const prompt = HEALTHCARE_CONFIG.quickActions[action];
+        if (prompt) {
+            // Send the prompt to the agent
+            this.sendMessage(prompt);
+        }
+    }
+    
+    sendMessage(message) {
+        if (this.room && this.isConnected) {
+            // In a real implementation, you would send this message to your agent
+            // For now, we'll just show it in the UI
+            this.updateVoiceActivity('speaking');
+            console.log('Sending message:', message);
+            
+            // Simulate agent response
+            setTimeout(() => {
+                this.updateVoiceActivity('listening');
+            }, 2000);
+        }
+    }
+    
+    setMicrophoneVolume(volume) {
+        if (this.room && this.room.localParticipant) {
+            const localParticipant = this.room.localParticipant;
+            if (localParticipant.audioTrackPublications && localParticipant.audioTrackPublications.size > 0) {
+                const audioTrack = Array.from(localParticipant.audioTrackPublications.values())[0].track;
+                if (audioTrack && audioTrack.setVolume) {
+                    audioTrack.setVolume(volume / 100);
+                }
+            }
+        }
+    }
+    
+    setSpeakerVolume(volume) {
+        const audioElements = document.querySelectorAll('audio');
+        audioElements.forEach(audio => {
+            audio.volume = volume / 100;
+        });
+    }
+    
+    updateConnectionStatus(text, status) {
+        const statusText = document.getElementById('statusText');
+        const statusIndicator = document.getElementById('statusIndicator');
+        
+        statusText.textContent = text;
+        statusIndicator.className = `status-indicator ${status}`;
+    }
+    
+    updateButtonStates() {
+        const connectBtn = document.getElementById('connectBtn');
+        const disconnectBtn = document.getElementById('disconnectBtn');
+        
+        connectBtn.disabled = this.isConnected;
+        disconnectBtn.disabled = !this.isConnected;
+    }
+    
+    updateVoiceActivity(state) {
+        const voiceActivity = document.getElementById('voiceActivity');
+        const voiceStatus = document.getElementById('voiceStatus');
+        
+        // Remove existing state classes
+        voiceActivity.classList.remove('speaking', 'listening', 'idle');
+        
+        switch (state) {
+            case 'speaking':
+                voiceActivity.classList.add('speaking');
+                voiceStatus.textContent = 'Healthcare assistant is speaking...';
+                break;
+            case 'listening':
+                voiceActivity.classList.add('listening');
+                voiceStatus.textContent = 'Listening to you...';
+                break;
+            case 'idle':
+                voiceActivity.classList.add('idle');
+                voiceStatus.textContent = 'Ready to help with your healthcare needs';
+                break;
+            case 'disconnected':
+                voiceStatus.textContent = 'Click connect to start talking with your healthcare assistant';
+                break;
+        }
+    }
+    
+    showLoading(show) {
+        const overlay = document.getElementById('loadingOverlay');
+        if (show) {
+            overlay.classList.add('show');
+        } else {
+            overlay.classList.remove('show');
+        }
+    }
+    
+    showError(message) {
+        // Create a simple error notification
+        const errorDiv = document.createElement('div');
+        errorDiv.className = 'error-notification';
+        errorDiv.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #e74c3c;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            z-index: 1001;
+            max-width: 300px;
+        `;
+        errorDiv.textContent = message;
+        
+        document.body.appendChild(errorDiv);
+        
+        // Remove after 5 seconds
+        setTimeout(() => {
+            if (errorDiv.parentNode) {
+                errorDiv.parentNode.removeChild(errorDiv);
+            }
+        }, 5000);
+    }
+}
+
+// Initialize the application when the page loads
+document.addEventListener('DOMContentLoaded', () => {
+    window.healthcareAgent = new HealthcareVoiceAgent();
+});
+
+// Handle page visibility changes
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+        // Page is hidden, you might want to pause audio or reduce activity
+        console.log('Page hidden');
+    } else {
+        // Page is visible again
+        console.log('Page visible');
+    }
+});
+
+// Handle beforeunload to clean up connections
+window.addEventListener('beforeunload', () => {
+    if (window.healthcareAgent && window.healthcareAgent.isConnected) {
+        window.healthcareAgent.disconnect();
+    }
+});
+
