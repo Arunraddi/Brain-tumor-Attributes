@@ -1,23 +1,29 @@
-# 🚀 Healthcare Voice Agent - Quick Start Guide
+# 🚀 MedIntel: AI Diagnostic Voice Assistant - Quick Start Guide
 
 ## ⚡ Quick Start (3 Steps)
 
 ### Step 1: Start the Agent
+
 ```powershell
 python agent.py dev
 ```
-*Keep this terminal open*
+
+_Keep this terminal open_
 
 ### Step 2: Start the Web Server
+
 ```powershell
 python pdf_server.py
 ```
-*Keep this terminal open*
+
+_Keep this terminal open_
 
 ### Step 3: Open Browser
+
 ```
 http://localhost:8000
 ```
+
 Click "Connect to Assistant" and start talking!
 
 ---
@@ -53,16 +59,19 @@ Then update the token in `config.js` and refresh your browser.
 ## 🔧 Troubleshooting
 
 **Connection Failed?**
+
 - Regenerate token: `python generate_token.py`
 - Update token in `config.js`
 - Refresh browser
 
 **No Audio?**
+
 - Allow microphone permission in browser
 - Check microphone is working
 - Use headphones for better quality
 
 **Agent Not Responding?**
+
 - Check both terminals are still running
 - Refresh browser and reconnect
 
@@ -71,6 +80,7 @@ Then update the token in `config.js` and refresh your browser.
 ## 📝 Configuration
 
 **Your LiveKit Setup:**
+
 - URL: `wss://sales-3c79w8j7.livekit.cloud`
 - Room: `healthcare-assistant`
 - API keys configured in `agent.py`

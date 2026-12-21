@@ -1,12 +1,12 @@
-# Healthcare Voice Agent and Multimodal Brain Tumor Characterization System
+# MedIntel: AI Diagnostic Voice Assistant and Multimodal Brain Tumor Characterization System
 
 ## Executive Summary
 
-This project encompasses two interconnected AI systems: a **Healthcare Voice Agent** for clinical report analysis and a **Multimodal Multi-Label Brain Tumor Characterization System** for advanced medical imaging analysis. The combined system demonstrates expertise in Generative AI, Agentic AI, multimodal fusion, and healthcare domain applications, providing end-to-end solutions for medical document processing and tumor attribute prediction.
+This project encompasses two interconnected AI systems: **MedIntel: AI Diagnostic Voice Assistant** for clinical report analysis and a **Multimodal Multi-Label Brain Tumor Characterization System** for advanced medical imaging analysis. The combined system demonstrates expertise in Generative AI, Agentic AI, multimodal fusion, and healthcare domain applications, providing end-to-end solutions for medical document processing and tumor attribute prediction.
 
 ## Project Overview
 
-### Healthcare Voice Agent
+### MedIntel: AI Diagnostic Voice Assistant
 
 A production-ready AI-powered healthcare voice assistant that enables users to upload clinical PDFs and engage in natural voice conversations with an AI agent capable of analyzing and explaining complex medical findings.
 
@@ -16,7 +16,7 @@ A comprehensive deep learning system for predicting clinically relevant tumor at
 
 ## Key Features
 
-### Healthcare Voice Agent
+### MedIntel: AI Diagnostic Voice Assistant
 
 - **Real-Time Voice Interaction**: WebRTC-based communication using LiveKit infrastructure
 - **Document Intelligence**: PDF text extraction and analysis for clinical reports
@@ -173,7 +173,7 @@ Output:
 
 ## Use Cases
 
-### Healthcare Voice Agent
+### MedIntel: AI Diagnostic Voice Assistant
 
 - **Clinical Report Analysis**: Upload PDFs and discuss findings via voice
 - **Appointment Scheduling**: General health information and clinic services

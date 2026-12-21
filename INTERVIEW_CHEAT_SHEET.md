@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-Simple LiveKit Token Generator for Healthcare Voice Agent
+Simple LiveKit Token Generator for MedIntel: AI Diagnostic Voice Assistant
 
 This script generates a LiveKit access token for your web client to connect
-to your healthcare voice agent.
+to your MedIntel: AI Diagnostic Voice Assistant.
 
 Usage:
-    python generate_token.py
+python generate_token.py
 
 Make sure to update the credentials below with your actual LiveKit details.
 """
@@ -16,36 +16,47 @@ import os
 from datetime import datetime, timedelta
 
 # =============================================================================
+
 # CONFIGURATION - UPDATE THESE WITH YOUR ACTUAL CREDENTIALS
+
 # =============================================================================
 
 # Option 1: LiveKit Cloud (recommended)
+
 # Get these from: https://cloud.livekit.io → Your Project → Settings
+
 LIVEKIT_API_KEY = "APIHDEYZ5k3euDU"
 LIVEKIT_API_SECRET = "tGdC4G6PF71XakvTORp1fQFeTaoM0tW0obReK5BVpBOA"
 LIVEKIT_SERVER_URL = "wss://sales-3c79w8j7.livekit.cloud"
 
 # Option 2: Local Development (if running LiveKit locally)
+
 # LIVEKIT_API_KEY = "devkey"
+
 # LIVEKIT_API_SECRET = "secret"
+
 # LIVEKIT_SERVER_URL = "ws://localhost:7880"
 
 # Room and participant settings
+
 ROOM_NAME = "healthcare-assistant"
 PARTICIPANT_IDENTITY = "web-client"
 PARTICIPANT_NAME = "Healthcare Web Client"
 
 # Token expiration (1 hour for security)
+
 TOKEN_EXPIRATION_HOURS = 1
 
 # =============================================================================
+
 # TOKEN GENERATION
+
 # =============================================================================
 
 def generate_livekit_token():
-    """
-    Generate a LiveKit access token for the healthcare voice agent.
-    
+"""
+Generate a LiveKit access token for MedIntel: AI Diagnostic Voice Assistant.
+
     Returns:
         tuple: (token, server_url, room_name)
     """
@@ -65,21 +76,21 @@ def generate_livekit_token():
             .with_ttl(timedelta(hours=TOKEN_EXPIRATION_HOURS))
             .to_jwt()
         )
-        
+
         return token, LIVEKIT_SERVER_URL, ROOM_NAME
-        
+
     except Exception as e:
         print(f"❌ Error generating token: {e}")
         return None, None, None
 
 def print_config_for_web():
-    """Print the configuration that should be used in config.js"""
-    token, server_url, room_name = generate_livekit_token()
-    
+"""Print the configuration that should be used in config.js"""
+token, server_url, room_name = generate_livekit_token()
+
     if not token:
         print("❌ Failed to generate token. Please check your credentials.")
         return
-    
+
     print("=" * 60)
     print("🎉 LIVEKIT CONFIGURATION FOR YOUR WEB INTERFACE")
     print("=" * 60)
@@ -113,18 +124,18 @@ def print_config_for_web():
     print()
 
 def validate_credentials():
-    """Validate that credentials are set up correctly"""
-    issues = []
-    
+"""Validate that credentials are set up correctly"""
+issues = []
+
     if LIVEKIT_API_KEY == "your-api-key-here":
         issues.append("❌ API Key not set - please update LIVEKIT_API_KEY")
-    
+
     if LIVEKIT_API_SECRET == "your-api-secret-here":
         issues.append("❌ API Secret not set - please update LIVEKIT_API_SECRET")
-    
+
     if LIVEKIT_SERVER_URL == "wss://your-project.livekit.cloud":
         issues.append("❌ Server URL not set - please update LIVEKIT_SERVER_URL")
-    
+
     if issues:
         print("⚠️  CONFIGURATION ISSUES FOUND:")
         for issue in issues:
@@ -139,26 +150,25 @@ def validate_credentials():
         print("   6. Update this script with your credentials")
         print()
         return False
-    
+
     return True
 
-if __name__ == "__main__":
-    print("🏥 Healthcare Voice Agent - Token Generator")
-    print("=" * 50)
-    print()
-    
+if **name** == "**main**":
+print("🏥 MedIntel: AI Diagnostic Voice Assistant - Token Generator")
+print("=" \* 50)
+print()
+
     # Validate credentials first
     if not validate_credentials():
         exit(1)
-    
+
     # Generate and display token
     print("🔑 Generating LiveKit token...")
     print()
-    
+
     print_config_for_web()
-    
+
     print("✅ Token generated successfully!")
     print()
     print("💡 TIP: Tokens expire after 1 hour for security.")
     print("   Run this script again to generate a new token when needed.")
-
